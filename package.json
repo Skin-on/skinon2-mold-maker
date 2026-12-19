@@ -1,0 +1,8 @@
+{
+  "name": "skinon2-mold-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Molds and electrode films for flat silicone touch skins, generated in the browser",
+  "scripts": { "test": "node test/test.js", "start": "python3 -m http.server 8000" },
+  "devDependencies": { "clipper-lib": "6.4.2", "libtess": "1.2.2" }
+}

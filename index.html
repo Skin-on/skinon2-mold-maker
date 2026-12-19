@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skin-on² mold maker</title>
+<meta name="claude:search" content="Parametric generator for flat silicone skin molds with embedded electrode films. Works in five steps: import an SVG or DXF outline or pick a shape, lay out the electrode films, set up the mold, then get DXF, STL and Gerber files and follow a build guide linked to a 3D view of the mold. Also known as a mold configurator, capacitive touch matrix generator or fabrication file generator.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17191c);--ink:light-dark(#17191c,#f1f2f3);--soft:light-dark(#5a6066,#a7adb4);--line:light-dark(#c9cdd1,#3f454c);--field:light-dark(#eef0f1,#2b3036);--tint:light-dark(#f6f7f8,#20242a);--cut:var(--ink);--deep:var(--ink);--on:var(--bg);--tx:#8b9197}
+/* drawings are paper: the same in both themes */
+#view{color-scheme:light;--bg:#fff;--ink:#17191c;--soft:#5a6066;--line:#c9cdd1;--field:#eef0f1;--tint:#f6f7f8;--cut:#17191c;--deep:#17191c;--on:#fff;color:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:46vh}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Helvetica,Arial,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:700;margin:0;letter-spacing:-.02em}h2{font-size:26px;line-height:1.1;font-weight:700;margin:0 0 16px;letter-spacing:-.01em}h3{font-size:17px;margin:22px 0 8px}p{margin:0 0 12px;max-width:66ch}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-weight:500}
+button[aria-pressed=true],button[aria-selected=true],.main{background:var(--deep);color:var(--on);border-color:var(--deep)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--cut);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:block}#view{position:sticky;top:0;z-index:5;background:var(--field);height:46vh;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+#view header{padding:12px 16px 0;pointer-events:none;position:absolute;z-index:2;left:0;right:0}#sum{font-size:14px;margin:4px 0 0;font-weight:500}
+#stage{flex:1;position:relative;overflow:hidden}#stage canvas,#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}#stage canvas{touch-action:pan-y;cursor:grab}
+#bar{display:flex;gap:6px;align-items:center;padding:8px 16px;flex-wrap:nowrap;overflow-x:auto}#bar button{flex:none;min-height:40px;padding:6px 12px;font-size:15px}#bar label{display:flex;gap:8px;align-items:center;font-size:14px;margin-left:auto;flex:none}#bar input{width:84px;accent-color:var(--deep);height:40px}
+#stage text{font:500 13px Helvetica,Arial,sans-serif}
+#panel{padding:0 16px 80px}#nav{display:flex;gap:18px;overflow-x:auto;padding:12px 0;margin-bottom:8px;border-bottom:1px solid var(--line)}#nav a{flex:none;color:var(--ink);font-weight:500;text-decoration:none;padding:6px 0}#nav a:hover{color:var(--cut)}
+section{padding:26px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px 14px}
+.f span{display:block;font-size:14px;color:var(--soft);line-height:1.25;margin-bottom:4px}.f div{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--tint);padding-right:10px}.f:has([aria-invalid=true]) div{border-color:var(--cut)}
+.f input,.f select{flex:1;width:100%;height:44px;border:0;background:none;padding:0 10px;border-radius:8px}.f select option{color:#2a1017;background:#fff}.f i{font-style:normal;color:var(--soft);font-size:14px}.f[hidden]{display:none}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.msg{color:var(--cut);font-weight:500}
+#bar i{font-style:normal}@media(max-width:899px){#view h1{font-size:22px}#sum{margin:1px 0 0}#bar button i{display:none}#bar input{width:58px}#bar{padding:8px 12px;gap:5px}#bar button{padding:6px 10px}#bar label{font-size:13px;gap:5px}#stage text{font-size:13px}}
+@media(min-width:900px){html{scroll-padding-top:16px}#app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(400px,1fr)}#view{height:100vh;border:0}#view header{padding:28px 32px 0}#bar{padding:14px 32px 22px}#panel{padding:0 36px 120px}}
+</style>
+<div id="app">
+<div id="view">
+  <header><h1>Skin-on² mold maker</h1><p id="sum">Loading the geometry engine…</p></header>
+  <div id="stage"></div>
+  <div id="bar" role="tablist" aria-label="View"></div>
+</div>
+<main id="panel">
+  <nav id="nav" aria-label="Steps"><button data-go="outline">1. Design</button><button data-go="electrodes">2. Electrodes</button><button data-go="mold">3. Mold</button><button data-go="files">4. Files</button><button data-go="build">5. Build</button></nav>
+
+  <section id="outline"><h2>Import your design</h2>
+    <button id="drop"><b>Choose an SVG or DXF outline</b><span>or drop it anywhere on the page</span></button>
+    <input type="file" id="file" accept=".svg,.dxf,image/svg+xml" hidden>
+    <p id="filemsg" role="status"></p>
+    <h3>Or start from a shape</h3><div class="row" id="presets"></div>
+    <div class="grid" data-g="outline"></div><ul class="warn" data-w="outline"></ul>
+    <button class="main go" data-go="electrodes">Continue to electrodes</button></section>
+
+  <section id="electrodes"><h2>Electrodes</h2><div class="row"><button id="fit">Fill the outline</button></div><div class="grid" data-g="el"></div>
+    <h3>Film cuts</h3><p class="soft">Slits run parallel to the traces and let each one move on its own. Holes let the silicone grip through the film.</p><div class="grid" data-g="cuts"></div>
+    <details><summary>Tail, film and stencil</summary><div class="grid" data-g="el2"></div></details><ul class="warn" data-w="electrodes"></ul>
+    <button class="main go" data-go="mold">Continue to mold</button></section>
+
+  <section id="mold"><h2>Mold</h2><div class="grid" data-g="mold"></div>
+    <details><summary>Fits, holes and gasket</summary><div class="grid" data-g="mold2"></div></details><ul class="warn" data-w="mold"></ul>
+    <button class="main go" data-go="files">Continue to files</button></section>
+
+<style>
+#nav{gap:6px;padding:12px 0 14px}#nav button{flex:none;padding:8px 12px}#nav button.alert::after{content:"";display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--cut);margin-left:7px;vertical-align:middle;outline:1.5px solid var(--bg)}
+#drop{width:100%;padding:26px 16px;border:2px dashed var(--soft);background:var(--tint);border-radius:12px;margin-bottom:12px}#drop b{display:block;font-size:19px}#drop span,.soft{color:var(--soft);font-weight:400}.go{margin-top:24px}
+.warn{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:14px}.warn:empty{display:none}.warn li{display:grid;grid-template-columns:26px 1fr;gap:10px}.warn b{display:block}.warn svg{width:24px;height:24px;margin-top:1px}.warn span span{color:var(--soft)}
+#flist{width:100%;border-collapse:collapse}#flist td{padding:9px 0;border-top:1px solid var(--line);vertical-align:middle}#flist td:last-child{text-align:right;width:76px}#flist tr.on{background:var(--tint)}#flist td:first-child{padding-left:8px}#flist b{display:block;overflow-wrap:anywhere;font-weight:500}#flist span{color:var(--soft);font-size:14px}
+</style>
+  <section id="files"><h2>Files</h2><ul class="warn" data-w="all" style="margin:0 0 22px"></ul>
+    <div class="row"><button id="zip" class="main">Download everything (.zip)</button><button id="load">Load settings</button><button id="reset">Reset</button></div>
+    <input type="file" id="json" accept=".json" hidden><p id="savemsg" role="status"></p>
+    <table id="flist"><tbody></tbody></table>
+    <button class="main go" data-go="build">Continue to build</button></section>
+
+<style>
+#steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}#steps button{flex:none;width:44px;padding:0;font-weight:700}#steps button.done:not([aria-pressed=true]){background:var(--field)}
+#step h3{font-size:22px;font-weight:700;margin:6px 0 12px;line-height:1.15}#step label{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:9px 0;cursor:pointer;max-width:70ch}#step input{width:22px;height:22px;accent-color:var(--cut);margin:1px 0 0}#step label:has(:checked) span{color:var(--soft);text-decoration:line-through}
+#step .why{background:var(--tint);border-radius:8px;padding:12px 14px;margin:14px 0;max-width:70ch}#tgo{font-variant-numeric:tabular-nums}
+.big{display:flex;flex-wrap:wrap;gap:8px 30px;margin:4px 0 12px}.big div{font-size:14px;color:var(--soft)}.big b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-weight:700}
+</style>
+  <section id="build"><h2>Build guide</h2><div id="steps"></div><div id="step"></div>
+    <div class="row" style="margin-top:18px"><button id="prev">Back</button><button id="next" class="main">Next</button></div></section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/libtess@1.2.2/libtess.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
